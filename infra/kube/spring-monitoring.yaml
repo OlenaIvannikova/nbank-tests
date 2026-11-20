@@ -1,0 +1,43 @@
+# Этот файл создаёт отдельный Kubernetes-ресурс — ServiceMonitor.
+# ServiceMonitor - это инструкция, откуда брать метрики (что именно мониторить)
+# Данный ServiceMonitor сообщает Prometheus:
+# 1. где находится Backend NBank (какой Service искать)
+# 2. по какому адресу получать метрики (какой endpoint опрашивать) и с какой периодичностью
+# 3. как авторизоваться
+
+# ============================================================
+# SERVICEMONITOR: SPRING BOOT BACKEND
+# ============================================================
+
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor  # Это специальный Kubernetes Custom Resource, который распознаёт Prometheus Operator
+metadata:
+  name: spring-bank-monitor  # ServiceMonitor с именем spring-bank-monitor
+  namespace: monitoring      # ServiceMonitor создаётся в namespace monitoring
+  # Как Prometheus найдёт данный ServiceMonitor:
+  # Prometheus ищет release: monitoring метку (указана в serviceMonitorSelector в monitoring-values.yaml)
+  # Данный ServiceMonitor имеет именно release: monitoring метку
+  labels:
+    release: monitoring
+# 1. Как ServiceMonitor найдёт Backend (где находится Backend NBank)
+# ServiceMonitor ищет Kubernetes Service с меткой app: backend в namespace default.
+spec:
+  selector:
+    matchLabels:
+      app: backend  # ServiceMonitor должен искать Kubernetes Service с меткой app: backend
+  namespaceSelector:
+    matchNames:
+      - default  # ServiceMonitor должен искать Kubernetes Service в namespace default
+  # 2. Настройки получения метрик: ServiceMonitor сообщает Prometheus по какому адресу получать метрики
+  endpoints:
+    - port: http   # обращаться к порту Service с именем http (это имя порта в Service в backend-service.yaml)
+      path: /actuator/prometheus  # HTTP endpoint, предоставляющий метрики Spring Boot (запрашивать GET /actuator/prometheus)
+      interval: 15s   # периодичность сбора метрик (Prometheus обращается к Backend каждые 15 секунд)
+      # 3. Авторизация Backend для доступа к защищённым endpoint Backend через Kubernetes Secret
+      basicAuth:
+        username:
+          name: backend-basic-auth
+          key: username
+        password:
+          name: backend-basic-auth
+          key: password

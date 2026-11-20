@@ -1,0 +1,167 @@
+Kubernetes cluster deployment results
+#####################################
+
+1. Описание сервисов и их портов:
+Сервис 1: Backend
+Внутренний порт: 4111
+Внешний порт: 4111
+Сервис 2: Frontend
+Внутренний порт: 80
+Внешний порт: 3000
+Сервис 3: Selenoid
+Внутренний порт: 4444
+Внешний порт: 4444
+Сервис 4: Selenoid-UI
+Внутренний порт: 8080
+Внешний порт: 8080
+Сервис 5: Postgres DB
+Внутренний порт: 5432
+Внешний порт: Не пробрасываем. БД доступна только внутри Kubernetes кластера
+
+2. Перечень подов (Pods):
+$ kubectl get pods -A
+NAMESPACE    NAME                                                    READY  STATUS   RESTARTS     AGE
+default      backend-78db6bd664-qt4l9                                1/1    Running  0            43m
+default      frontend-86cf74fdb-msdcb                                1/1    Running  0            86m
+default      postgres-0                                              1/1    Running  0            85m
+default      selenoid-6cdd758ccf-pj8jr                               1/1    Running  0            86m
+default      selenoid-ui-9c6cc6949-l55m8                             1/1    Running  0            86m
+kube-system  coredns-559f6c778d-qtplp                                1/1    Running  0            97m
+kube-system  etcd-minikube                                           1/1    Running  0            97m
+kube-system  kindnet-z9r7k                                           1/1    Running  0            97m
+kube-system  kube-apiserver-minikube                                 1/1    Running  0            97m
+kube-system  kube-controller-manager-minikube                        1/1    Running  0            97m
+kube-system  kube-proxy-cw764                                        1/1    Running  0            97m
+kube-system  kube-scheduler-minikube                                 1/1    Running  0            97m
+kube-system  storage-provisioner                                     1/1    Running  2 (79m ago)  97m
+monitoring   alertmanager-monitoring-kube-prometheus-alertmanager-0  2/2    Running  0            82m
+monitoring   monitoring-grafana-78945bfd88-28fw7                     3/3    Running  0            83m
+monitoring   monitoring-kube-prometheus-operator-6b77dd6c5b-rbt9s    1/1    Running  0            83m
+monitoring   monitoring-kube-state-metrics-7d94c4cbd8-8d5gs          1/1    Running  0            83m
+monitoring   monitoring-prometheus-node-exporter-d8lvn               1/1    Running  0            83m
+monitoring   prometheus-monitoring-kube-prometheus-prometheus-0      2/2    Running  0            82m
+
+ 3. Просмотр логов сервисов:
+$ kubectl logs deployment/frontend --tail=50
+2026/11/17 10:27:58 [-] [INIT] [Loading configuration files...]
+2026/11/17 10:27:58 [-] [INIT] [Loaded configuration from /etc/selenoid/browsers.json]
+2026/11/17 10:27:58 [-] [INIT] [Video Dir: /opt/selenoid/video]
+2026/11/17 10:27:58 [-] [INIT] [Did not manage to determine your Docker API version - using default version: 1.45]
+2026/11/17 10:27:58 [-] [INIT] [Timezone: UTC]
+2026/11/17 10:27:58 [-] [INIT] [Listening on :4444]
+
+$ kubectl logs deployment/selenoid-ui --tail=50
+2026/11/17 10:27:47 [INIT] [Listening on :8080]
+2026/11/17 11:51:07 Client added. 1 registered clients
+2026/11/17 11:52:22 Removed client. 0 registered clients
+
+$ kubectl logs postgres-0 --tail=50
+Success. You can now start the database server using:
+   pg_ctl -D /var/lib/postgresql/data -l logfile start
+waiting for server to start....2026-11-17 10:28:34.258 UTC [55] LOG: starting PostgreSQL 15.20 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+2026-11-17 10:28:34.323 UTC [55] LOG: listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-11-17 10:28:34.337 UTC [58] LOG: database system was shut down at 2026-11-17 10:28:23 UTC
+2026-11-17 10:28:34.348 UTC [55] LOG: database system is ready to accept connections
+ done
+server started
+CREATE DATABASE
+/usr/local/bin/docker-entrypoint.sh: running /docker-entrypoint-initdb.d/01-init-db.sql
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE TRIGGER
+waiting for server to shut down...2026-11-17 10:28:35.442 UTC [55] LOG: received fast shutdown request
+.2026-11-17 10:28:35.445 UTC [55] LOG: aborting any active transactions
+2026-11-17 10:28:35.526 UTC [55] LOG: background worker "logical replication launcher" (PID 61) exited with exit code 1
+2026-11-17 10:28:35.526 UTC [56] LOG: shutting down
+2026-11-17 10:28:35.532 UTC [56] LOG: checkpoint starting: shutdown immediate
+2026-11-17 10:28:36.424 UTC [56] LOG: checkpoint complete: wrote 946 buffers (5.8%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.276 s, sync=0.528 s, total=0.898 s; sync files=317, longest=0.071 s, average=0.002 s; distance=4403 kB, estimate=4403 kB
+2026-11-17 10:28:36.440 UTC [55] LOG: database system is shut down
+ done
+server stopped
+PostgreSQL init process complete; ready for start up.
+2026-11-17 10:28:36.645 UTC [1] LOG: starting PostgreSQL 15.20 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+2026-11-17 10:28:36.646 UTC [1] LOG: listening on IPv4 address "0.0.0.0", port 5432
+2026-11-17 10:28:36.646 UTC [1] LOG: listening on IPv6 address "::", port 5432
+2026-11-17 10:28:36.738 UTC [1] LOG: listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-11-17 10:28:36.830 UTC [73] LOG: database system was shut down at 2026-11-17 10:28:36 UTC
+2026-11-17 10:28:36.932 UTC [1] LOG: database system is ready to accept connections
+2026-11-17 10:33:36.905 UTC [71] LOG: checkpoint starting: time
+2026-11-17 10:33:43.448 UTC [71] LOG: checkpoint complete: wrote 38 buffers (0.2%); 0 WAL file(s) added, 0 removed, 0 recycled; write=4.192 s, sync=0.698 s, total=6.543 s; sync files=12, longest=0.422 s, average=0.059 s; distance=188 kB, estimate=188 kB
+2026-11-17 11:13:36.816 UTC [71] LOG: checkpoint starting: time
+2026-11-17 11:13:43.885 UTC [71] LOG: checkpoint complete: wrote 71 buffers (0.4%); 0 WAL file(s) added, 0 removed, 0 recycled; write=7.037 s, sync=0.018 s, total=7.070 s; sync files=51, longest=0.008 s, average=0.001 s; distance=167 kB, estimate=186 kB
+
+4. ConfigMap и секреты:
+Создание ConfigMap для конфигурации Selenoid:
+kubectl create configmap selenoid-config \
+ --from-file=browsers.json=./nbank-chart/files/browsers.json \
+ --dry-run=client -o yaml | kubectl apply -f -
+
+Секреты:
+- какие данные в них хранятся: креды для доступа к БД
+- как они применяются: передаются в спецификацию postgres
+spec:
+ containers:
+   - name: postgres
+     image: postgres:15-alpine
+     ports:
+       - containerPort: 5432
+     env:
+       - name: POSTGRES_DB
+         valueFrom:
+           secretKeyRef:
+             name: postgres-secret
+             key: POSTGRES_DB
+       - name: POSTGRES_USER
+         valueFrom:
+           secretKeyRef:
+             name: postgres-secret
+             key: POSTGRES_USER
+       - name: POSTGRES_PASSWORD
+         valueFrom:
+           secretKeyRef:
+             name: postgres-secret
+             key: POSTGRES_PASSWORD
+
+Создание секрета:
+kubectl create secret generic postgres-secret \
+ --from-literal=POSTGRES_DB="$POSTGRES_DB" \
+ --from-literal=POSTGRES_USER="$POSTGRES_USER" \
+ --from-literal=POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
+ --dry-run=client -o yaml | kubectl apply -f -
+
+5. Деплой через Helm:
+Из каталога infra/kube устанавливаем приложение командой
+helm upgrade --install nbank ./nbank-chart
+
+6. Настроить масштабирование подов (реплики):
+
+--- Текущее количество реплик backend
+$ kubectl get deployment backend
+NAME     READY  UP-TO-DATE  AVAILABLE  AGE
+backend  1/1    1           1          101m
+
+--- Увеличиваем количество реплик
+$ kubectl scale deployment/backend --replicas=2
+deployment.apps/backend scaled
+
+--- Проверяем результат
+$ kubectl get pods -l app=backend -o wide
+NAME                      READY  STATUS   RESTARTS  AGE  IP           NODE      NOMINATED NODE  READINESS GATES
+backend-78db6bd664-qt4l9  1/1    Running  0         68m  10.244.0.15  minikube  <none>          <none>
+backend-78db6bd664-tf7dm  1/1    Running  0         43s  10.244.0.18  minikube  <none>          <none>
+
+$ kubectl get deployment backend
+NAME     READY  UP-TO-DATE  AVAILABLE  AGE
+backend  2/2    2           2          112m
+
+--- Возвращаем исходное количество реплик
+$ kubectl scale deployment/backend --replicas=1
+deployment.apps/backend scaled

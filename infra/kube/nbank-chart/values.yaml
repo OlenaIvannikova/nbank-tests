@@ -1,0 +1,4 @@
+# Cодержит настройки Helm Chart, которые используются при формировании Kubernetes-манифестов
+
+imagePullPolicy: IfNotPresent # скачивать образ, только если его ещё нет локально на Kubernetes Node
+replicaCount: 1

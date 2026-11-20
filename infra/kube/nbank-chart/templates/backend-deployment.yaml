@@ -1,0 +1,53 @@
+# Deployment — отвечает за создание и поддержание Pod-а (управление подом)
+
+apiVersion: apps/v1  # Deployment относится к группе apps, поэтому apps/v1
+kind: Deployment     # определяет тип Kubernetes-объекта, который мы хотим создать
+metadata:
+  name: backend # Это имя Deployment. Теперь можно обращаться как kubectl get deployment backend
+spec:           # желаемое состояние приложения
+  replicas: {{ .Values.replicaCount }}   # 1 экземпляр Pod с нашим backend
+  selector:     # как Deployment находит свои Pod. Selector говорит, какие Pod нужно контролировать
+    matchLabels:
+      app: backend # означает,что Kubernetes должен найти Pod с label:backend
+  template:     # шаблон, по которому Deployment создаёт Pod
+    metadata:
+      labels:
+        app: backend # создаёт Pod с label app:backend (устанавливаем label на Pod)
+      annotations:  # у нас annotations связаны с настройками сбора логов Elastic/Beats
+        co.elastic.logs/enabled: "true"  # Включить сбор логов
+        co.elastic.logs/module: springboot # Указать модуль Spring Boot
+        co.elastic.logs/json.keys_under_root: "true" # Расположить JSON-поля на верхнем уровне
+        co.elastic.logs/json.add_error_key: "true" # Добавлять поле ошибки при проблемах разбора JSON
+    spec:
+      containers: # описание контейнера
+        - name: backend # имя контейнера внутри Pod. Теперь можно использовать для просмотра логов kubectl logs deployment/backend -c backend
+          image: nobugsme/nbank:with_database_with_fix
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          resources:
+            requests:
+              memory: "512Mi"  # резерв памяти для Backend
+              cpu: "250m"      # резерв четверти CPU
+            limits:
+              memory: "1Gi"    # максимальная память контейнера
+          ports:
+            - containerPort: 4111 # порт, который использует контейнер
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_DB
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://postgres:5432/$(POSTGRES_DB)"
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_USER
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+            - name: SPRING_DATASOURCE_DRIVER_CLASS_NAME
+              value: "org.postgresql.Driver"

@@ -1,0 +1,101 @@
+# Настройка системы мониторинга (настраивает Prometheus, Grafana и компоненты мониторинга)
+# Файл отвечает за конфигурацию инфраструктуры мониторинга.
+# Он передаётся Helm при установке kube-prometheus-stack.
+# Определяет:
+# - как будут установлены Grafana и Prometheus,
+# - какие компоненты мониторинга включить
+# - какие Service создать для доступа к ним
+
+# ============================================================
+# GRAFANA
+# ============================================================
+# Grafana получает метрики из Prometheus через Data Source и показывает на Dashboard
+grafana:
+  enabled: true   # устанавливаем Grafana
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+  service:
+    type: ClusterIP
+  # Авторизация в Grafana
+  # Пароль берётся из Kubernetes Secret grafana-admin
+  # (secret должен содержать ключи admin-user и admin-password).
+  admin:
+    existingSecret: grafana-admin
+  # Включает дополнительный контейнер (sidecar) в Pod Grafana
+  # Он ищет в Kubernetes ConfigMap с определёнными метками
+  # файлы Dashboard в формате JSON/Data Source YAML и передавать их Grafana
+  sidecar:
+    dashboards:
+      enabled: true # для Dashboard
+    datasources:
+      enabled: true # для источников данных (Data Sources)
+
+# ============================================================
+# PROMETHEUS
+# ============================================================
+prometheus:
+  service:
+    type: ClusterIP
+  # Это настройка Prometheus, которую Helm передаёт Prometheus Operator (определяем, какие ServiceMonitor Prometheus должен использовать)
+  prometheusSpec:
+    # Prometheus будет обнаруживать только ServiceMonitor с меткой release: monitoring
+    serviceMonitorSelector:
+      matchLabels:
+        release: monitoring
+    # Максимальное время ожидания запуска Prometheus для startup probe, в секундах
+    maximumStartupDurationSeconds: 600
+    resources:
+      requests:
+        memory: "512Mi"
+        cpu: "250m"
+      limits:
+        memory: "1Gi"
+
+# ============================================================
+# NODE EXPORTER
+# ============================================================
+# Собирает метрики операционной системы Kubernetes Node:
+# CPU, RAM, диски, сетевые интерфейсы.
+nodeExporter:
+  enabled: true
+  resources:
+    requests:
+      memory: "32Mi"
+      cpu: "50m"
+    limits:
+      memory: "128Mi"
+
+# ============================================================
+# KUBE STATE METRICS
+# ============================================================
+# Собирает метрики состояния Kubernetes-объектов:
+# Pod, Deployment, StatefulSet, Job и других.
+kubeStateMetrics:
+  enabled: true
+  resources:
+    requests:
+      memory: "64Mi"
+      cpu: "50m"
+    limits:
+      memory: "128Mi"
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests:
+        memory: "64Mi"
+        cpu: "50m"
+      limits:
+        memory: "128Mi"
+
+prometheusOperator:
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "256Mi"

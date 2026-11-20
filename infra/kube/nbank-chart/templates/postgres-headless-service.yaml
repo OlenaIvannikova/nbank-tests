@@ -1,0 +1,15 @@
+# Headless Service
+# Его задача предоставить DNS-имя непосредственно каждому Pod StatefulSet
+# Он нужен StatefulSet для стабильной сетевой DNS-идентичности Pod (стабильная
+# DNS-идентичность, которая не меняется при пересоздании Pod)
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-headless
+spec:
+  clusterIP: None  # Kubernetes не выделяет Service обычный виртуальный IP
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432

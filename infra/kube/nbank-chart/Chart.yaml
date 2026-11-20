@@ -1,0 +1,13 @@
+# Chart.yaml — метаданные Helm-пакета
+# Helm позволяет объединить все файлы в один пакет — Chart (пакет с инструкциями по установке)
+
+# Можно установить весь Nbank одной командой: helm install nbank ./nbank-chart
+# где ./nbank-chart — путь к Helm Chart
+#     nbank — имя Helm Release
+
+apiVersion: v2          # Версия формата Helm Chart
+appVersion: 1.0.0       # Версия самого приложения NBank (меняется если выпустили новую версию приложения NBank)
+description: A helm chart for NBank # Описание Chart
+name: nbank             # Название Helm Chart
+type: application       # Chart предназначен для установки приложения
+version: 0.0.1          # Версия самого Helm Chart (меняется если изменили конфигурацию Kubernetes)

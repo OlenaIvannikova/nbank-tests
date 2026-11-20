@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: nobugsme/nbank-ui:with_nginx
+          resources:
+            requests:
+              memory: "64Mi"  # резерв памяти
+              cpu: "50m"      # резерв 0,05 CPU
+            limits:
+              memory: "128Mi"  # лимит памяти
+          ports:
+            - containerPort: 80
