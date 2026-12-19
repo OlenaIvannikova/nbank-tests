@@ -1,7 +1,10 @@
 package common.extensions;
 
+import static api.requests.skeleton.ContentType.APPLICATION_JSON;
+import static api.requests.skeleton.HttpHeaders.CONTENT_TYPE;
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 
+import api.requests.skeleton.HttpStatus;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.WireMockServer;
@@ -104,8 +107,8 @@ public class FraudCheckWireMockExtension implements BeforeEachCallback, AfterEac
         post(urlPathMatching(config.endpoint()))
             .willReturn(
                 aResponse()
-                    .withStatus(200)
-                    .withHeader("Content-Type", "application/json")
+                    .withStatus(HttpStatus.OK)
+                    .withHeader(CONTENT_TYPE, APPLICATION_JSON)
                     .withBody(responseBody)));
   }
 

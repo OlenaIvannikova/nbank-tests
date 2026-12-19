@@ -7,6 +7,8 @@ import api.requests.skeleton.HttpRequest;
 import api.requests.skeleton.interfaces.CrudEndpointInterface;
 import api.requests.skeleton.interfaces.GetAllEndpointInterface;
 import api.specs.RequestSpecs;
+import com.fasterxml.jackson.databind.JavaType;
+import com.fasterxml.jackson.databind.type.TypeFactory;
 import common.generators.TestDataStorage;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
@@ -79,11 +81,10 @@ public class ValidatedCrudRequester<M extends BaseModel> extends HttpRequest
 
   @Override
   public List<M> getAllByPathParams(Map<String, ?> pathParams) {
-    return crudRequester
-        .getAllByPathParams(pathParams)
-        .extract()
-        .jsonPath()
-        .getList("", getResponseModel());
+    JavaType responseType =
+        TypeFactory.defaultInstance().constructCollectionType(List.class, getResponseModel());
+
+    return crudRequester.getAllByPathParams(pathParams).extract().as(responseType);
   }
 
   @Override

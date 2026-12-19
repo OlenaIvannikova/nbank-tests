@@ -30,15 +30,21 @@ public class CrudRequester extends HttpRequest
   @Override
   public ValidatableResponse post(BaseModel model) {
 
-    var body = model == null ? "" : model;
+    RequestSpecification request = given().spec(requestSpecification);
 
-    return given()
-        .spec(requestSpecification)
-        .body(body)
+    if (model != null) {
+      request.body(model);
+    }
+
+    return request
         .post(API_VERSION + endpoint.getUrl())
         .then()
         .assertThat()
         .spec(responseSpecification);
+  }
+
+  public ValidatableResponse post() {
+    return post(null);
   }
 
   @Override
