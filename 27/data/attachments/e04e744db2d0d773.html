@@ -1,0 +1,34 @@
+<div>POST to http://localhost:4111/api/v1/accounts/deposit</div>
+
+    <h4>Body</h4>
+    <div>
+    <pre class="preformated-text">
+{
+    &quot;id&quot;: 34,
+    &quot;balance&quot;: 5000.00,
+    &quot;accountId&quot;: -3251044337243708528,
+    &quot;amount&quot;: 1944.62,
+    &quot;description&quot;: &quot;4aa6d81d&quot;
+}    </pre>
+    </div>
+
+    <h4>Headers</h4>
+    <div>
+            <div>Authorization: Basic eWREVzZDTTVqb0Y6U1dZc2V6dDQ5NSUm</div>
+            <div>Accept: application/json, application/javascript, text/javascript, text/json</div>
+            <div>Content-Type: application/json</div>
+    </div>
+
+
+
+    <h4>Curl</h4>
+    <div>
+        curl -v -X POST &#39;http://localhost:4111/api/v1/accounts/deposit&#39; -H &#39;Authorization: Basic eWREVzZDTTVqb0Y6U1dZc2V6dDQ5NSUm&#39; -H &#39;Accept: application/json, application/javascript, text/javascript, text/json&#39; -H &#39;Content-Type: application/json&#39; -d &#39;{
+    &quot;id&quot;: 34,
+    &quot;balance&quot;: 5000.00,
+    &quot;accountId&quot;: -3251044337243708528,
+    &quot;amount&quot;: 1944.62,
+    &quot;description&quot;: &quot;4aa6d81d&quot;
+}&#39;
+    </div>
+
