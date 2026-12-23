@@ -1,0 +1,29 @@
+# Service — предоставляет точку доступа к Pod и направляет туда запросы
+apiVersion: v1  # Service относится к основной группе Kubernetes API, поэтому просто v1
+kind: Service
+metadata:
+  name: backend  # Это имя Service. Теперь можно обращаться как kubectl get service backend
+  labels:
+    app: backend
+spec:
+  selector:
+    app: backend # как Service ищет Pod: Service будет направлять сетевой трафик в под, у которых есть label app:backend
+  ports:
+    - name: http
+      protocol: TCP
+      port: 4111 # это порт самого Service (другие приложения внутри Kubernetes могут обращаться к Service по этому порту)
+      targetPort: 4111 # это порт назначения внутри Pod, на который Service перенаправляет запрос
+  type: NodePort # ClusterIP (доступен только внутри кластера), NodePort (доступен извне кластера, открывает порт на всех нодах кластера)
+
+#  CХЕМА: "Как запрос проходит от браузера до Spring Boot"
+##########################################################
+#  1. Браузер или API тест отправляет HTTP-запрос [http://<NODE-IP>:<внешний NodePort (диапазон портов 30000–32767)> (либо на http://localhost:4111)]
+#      http://<NODE-IP>:<внешний NodePort> - когда хотим обращаться к приложению через IP-адрес ноды Kubernetes
+#  |
+#  2. Запрос приходит на NodePort [NodePort внешний NodePort]
+#  |
+#  3. Service принимает трафик на своём порту 4111 (постоянная точка доступа) [Service:backend port 4111]
+#  |
+#  4. Service находит Pod с label app:backend и запрос перенаправляется на [Pod:backend targetPort 4111]
+#  |
+#  5. Spring Boot обрабатывает запрос [Container:backend Spring Boot: 4111 nobugsme/nbank:with_database_with_fix]

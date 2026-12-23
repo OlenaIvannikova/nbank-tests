@@ -1,0 +1,14 @@
+# Service, через который backend будет подключаться к PostgreSQL
+# Его задача предоставить единый адрес, по которому backend может подключаться к PostgreSQL
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  type: ClusterIP  # Service доступен внутри Kubernetes-кластера
+  selector:
+    app: postgres
+  ports:
+    - port: 5432       # порт самого Service
+      targetPort: 5432 # порт PostgreSQL внутри Pod
+      protocol: TCP

@@ -1,0 +1,89 @@
+# Fluent Bit - агент сбора и обработки логов
+# Он запускается как DaemonSet и собирает логи контейнеров Kubernetes.
+# Затем добавляет Kubernetes metadata и отправляет логи в Elasticsearch.
+
+# Это файл конфигурации официального Helm chart Fluent Bit
+
+# Почему DaemonSet: потому что Fluent Bit должен иметь доступ к локальным файлам логов контейнеров на узле
+# DaemonSet -это тип Kubernetes-контроллера, который запускает по 1 экземпляру Fluent Bit на каждом подходящем узле
+kind: DaemonSet
+# Ресурсы Fluent Bit
+resources:
+  requests:
+    cpu: 50m   # CPU request
+    memory: 64Mi # Гарантируемый запрос памяти
+  limits:
+    cpu: 200m  # CPU limit
+    memory: 128Mi  # Максимум памяти
+# Пароль Elasticsearch получаем из Kubernetes Secret elasticsearch-master-credentials
+# Секрет был создан Helm chart Elasticsearch
+# Этот секрет содержит пароль пользователя elastic в Elasticsearch
+env:
+  - name: ES_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: elasticsearch-master-credentials
+        key: password
+# Подключаем Kubernetes Secret с сертификатами в контейнер Fluent Bit
+# Сертификат подключается как отдельный volume
+# Secret elasticsearch-master-certs в Elasticsearch — это TLS-сертификаты
+extraVolumes:  # объявляет том
+  - name: elasticsearch-certs
+    secret:
+      secretName: elasticsearch-master-certs
+extraVolumeMounts:  # подключает том к файловой системе контейнера
+  - name: elasticsearch-certs
+    mountPath: /fluent-bit/certs  # каталог, в котором Fluent Bit сможет читать сертификаты
+    readOnly: true
+# Конфигурация Fluent Bit (настройки процесса Fluent Bit)
+#  Daemon Off - Работает в foreground
+#  Flush 1- Отправляет накопленные данные каждую секунду
+#  Log_Level info - Уровень собственных сообщений Fluent Bit
+#  Parsers_File	- Подключает файлы парсеров
+#  HTTP_Server On -	Включает HTTP-сервер Fluent Bit
+#  HTTP_Port 2020 -	Порт мониторинга и проверки состояния
+#  Health_Check On - Включает endpoint проверки здоровья
+config:
+  service: |
+    [SERVICE]
+        Daemon Off
+        Flush 1
+        Log_Level info
+        Parsers_File /fluent-bit/etc/parsers.conf        
+        HTTP_Server On
+        HTTP_Listen 0.0.0.0
+        HTTP_Port 2020
+        Health_Check On
+  inputs: | # откуда берем логи (только контейнер backend в namespace default): /var/log/containers/*_default_backend-*.log
+    [INPUT]
+        Name tail
+        Path /var/log/containers/*_default_backend-*.log
+        multiline.parser docker, cri
+        Read_from_Head On
+        Tag kube.*
+        Mem_Buf_Limit 5MB
+        Skip_Long_Lines On
+  filters: | # обработка логов, добавляет информацию о Pod, Namespace и Container
+    [FILTER]
+        Name kubernetes
+        Match kube.*
+        Merge_Log On
+        Keep_Log Off
+        Labels Off
+        K8S-Logging.Parser On
+        K8S-Logging.Exclude On
+  outputs: |  # отправляет обработанные записи (логи) в Elasticsearch: elasticsearch-master:9200 — адрес Elasticsearch внутри Kubernetes. Индексы с префиксом nbank
+    [OUTPUT]
+        Name es
+        Match kube.*
+        Host elasticsearch-master
+        Port 9200
+        HTTP_User elastic
+        HTTP_Passwd ${ES_PASSWORD}
+        Logstash_Format On
+        Logstash_Prefix nbank
+        Suppress_Type_Name On
+        Retry_Limit False
+        tls On
+        tls.verify On
+        tls.ca_file /fluent-bit/certs/ca.crt

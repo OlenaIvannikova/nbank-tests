@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: selenoid
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: selenoid
+  template:
+    metadata:
+      labels:
+        app: selenoid
+    spec:
+      containers:
+        - name: selenoid
+          image: aerokube/selenoid:latest
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"   # ограничение на контейнер Selenoid
+          args:
+            - "-container-network"
+            - "nbank-network"
+            - "-limit"
+            - "1"   # количество сессий одновременно
+          ports:
+            - containerPort: 4444
+          volumeMounts:
+            - name: docker-sock
+              mountPath: /var/run/docker.sock
+            - name: selenoid-config
+              mountPath: /etc/selenoid
+      volumes:
+        - name: docker-sock
+          hostPath:
+            path: /var/run/docker.sock
+        - name: selenoid-config
+          configMap:
+            name: selenoid-config
